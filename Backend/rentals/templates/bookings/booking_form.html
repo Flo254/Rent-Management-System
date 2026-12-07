@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block title %}Request Viewing{% endblock %}{% block content %}
+<section class="container py-4"><h1>Request a Viewing</h1><form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Submit</button></form></section>{% endblock %}

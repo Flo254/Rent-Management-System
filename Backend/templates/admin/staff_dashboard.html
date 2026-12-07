@@ -1,0 +1,104 @@
+{% extends "admin/base_site.html" %}
+{% block title %}Operations Dashboard{% endblock %}
+{% block content %}
+<div class="staff-dashboard">
+  <div class="staff-dashboard-heading">
+    <div>
+      <p class="staff-eyebrow">PLATFORM OVERVIEW</p>
+      <h1>Operations dashboard</h1>
+      <p>Monitor rental activity, payments, and property operations.</p>
+    </div>
+    <a class="staff-primary-action" href="{% url 'admin:index' %}">Manage records <span aria-hidden="true">↗</span></a>
+  </div>
+
+  <div class="staff-stat-grid">
+    <article class="staff-stat staff-stat-navy"><span>Registered users</span><strong>{{ user_count }}</strong><small>{{ landlord_count }} landlords · {{ tenant_count }} tenants</small></article>
+    <article class="staff-stat staff-stat-blue"><span>Properties</span><strong>{{ property_count }}</strong><small>{{ published_count }} published</small></article>
+    <article class="staff-stat staff-stat-green"><span>Rental units</span><strong>{{ unit_count }}</strong><small>{{ vacant_count }} vacant</small></article>
+    <article class="staff-stat staff-stat-purple"><span>Active tenancies</span><strong>{{ active_tenancies }}</strong><small>Current rental agreements</small></article>
+    <article class="staff-stat staff-stat-gold"><span>Pending bookings</span><strong>{{ pending_bookings }}</strong><small>Awaiting a response</small></article>
+    <article class="staff-stat staff-stat-red"><span>Open maintenance</span><strong>{{ open_maintenance }}</strong><small>Requests to review</small></article>
+    <article class="staff-stat staff-stat-teal"><span>Unpaid rent charges</span><strong>{{ unpaid_charges }}</strong><small>Charges not yet paid</small></article>
+    <article class="staff-stat staff-stat-ink"><span>Successful payments</span><strong>KSh {{ successful_payments|floatformat:0 }}</strong><small>Recorded payments</small></article>
+  </div>
+
+  <div class="staff-dashboard-panels">
+    <section class="staff-panel">
+      <div class="staff-panel-heading"><div><p class="staff-eyebrow">COMMUNITY FEEDBACK</p><h2>Review moderation</h2></div></div>
+      <p>{{ reported_review_count }} reported review{{ reported_review_count|pluralize }} need moderation.</p>
+      <a class="staff-primary-action" href="{% url 'rentals:review_moderation' %}">Review reports</a>
+    </section>
+    <section class="staff-panel">
+      <div class="staff-panel-heading">
+        <div><p class="staff-eyebrow">PLATFORM ACTIVITY</p><h2>Bookings and payments</h2></div>
+        <div class="staff-chart-legend"><span><i class="staff-chart-payment"></i>Payments</span><span><i class="staff-chart-booking"></i>Bookings</span></div>
+      </div>
+      <div class="staff-activity-chart" role="img" aria-label="Monthly successful payments and bookings for the last six months">
+        {% for item in monthly_activity %}
+          <div class="staff-chart-month">
+            <div class="staff-chart-bars">
+              <span class="staff-chart-payment" style="height: {{ item.payment_height }}%" title="{{ item.payment_count }} successful payments"></span>
+              <span class="staff-chart-booking" style="height: {{ item.booking_height }}%" title="{{ item.bookings }} bookings"></span>
+            </div>
+            <small>{{ item.month }}</small>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="staff-panel">
+      <div class="staff-panel-heading"><div><p class="staff-eyebrow">FINANCIAL ACTIVITY</p><h2>Recent payments</h2></div></div>
+      <div class="staff-table-wrap">
+        <table class="staff-table">
+          <thead><tr><th>Tenant</th><th>Unit</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for payment in recent_payments %}
+              <tr>
+                <td>{{ payment.tenant.get_full_name|default:payment.tenant.username }}</td>
+                <td>{{ payment.tenancy.unit }}</td>
+                <td>KSh {{ payment.amount|floatformat:2 }}</td>
+                <td><span class="staff-status">{{ payment.get_status_display }}</span></td>
+                <td>{{ payment.paid_at|date:"M j, Y"|default:"—" }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5">No payments have been recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="staff-panel">
+      <div class="staff-panel-heading"><div><p class="staff-eyebrow">VIEWING REQUESTS</p><h2>Recent bookings</h2></div></div>
+      <div class="staff-table-wrap">
+        <table class="staff-table">
+          <thead><tr><th>Tenant</th><th>Property / unit</th><th>Status</th><th>Requested</th></tr></thead>
+          <tbody>
+            {% for booking in recent_bookings %}
+              <tr><td>{{ booking.tenant.get_full_name|default:booking.tenant.username }}</td><td>{{ booking.unit.property.name }} · {{ booking.unit.unit_number }}</td><td><span class="staff-status staff-status-pending">{{ booking.get_status_display }}</span></td><td>{{ booking.created_at|date:"M j, Y" }}</td></tr>
+            {% empty %}
+              <tr><td colspan="4">No bookings have been submitted yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="staff-panel staff-panel-wide">
+      <div class="staff-panel-heading"><div><p class="staff-eyebrow">PROPERTY CARE</p><h2>Recent maintenance requests</h2></div></div>
+      <div class="staff-table-wrap">
+        <table class="staff-table">
+          <thead><tr><th>Tenant</th><th>Property / unit</th><th>Request</th><th>Status</th><th>Reported</th></tr></thead>
+          <tbody>
+            {% for item in recent_maintenance %}
+              <tr><td>{{ item.tenancy.tenant.get_full_name|default:item.tenancy.tenant.username }}</td><td>{{ item.tenancy.unit.property.name }} · {{ item.tenancy.unit.unit_number }}</td><td>{{ item.category }}</td><td><span class="staff-status staff-status-pending">{{ item.get_status_display }}</span></td><td>{{ item.created_at|date:"M j, Y" }}</td></tr>
+            {% empty %}
+              <tr><td colspan="5">No maintenance requests have been submitted yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

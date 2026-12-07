@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}My Reviews | Rent Management System{% endblock %}
+{% block content %}
+<section class="dashboard-section">
+  <div class="dashboard-widget-heading">
+    <div><p class="dashboard-eyebrow">YOUR FEEDBACK</p><h1>Property and service reviews</h1><p>Write a separate review for the property and the rental service for each tenancy.</p></div>
+    <a class="btn btn-outline-primary" href="{% url 'rentals:tenant_dashboard' %}">Back to dashboard</a>
+  </div>
+  {% for tenancy in tenancies %}
+    <section class="dashboard-panel mb-3">
+      <div class="dashboard-widget-heading">
+        <div><p class="dashboard-eyebrow">{{ tenancy.get_status_display }}</p><h2>{{ tenancy.unit.property.name }} · Unit {{ tenancy.unit.unit_number }}</h2></div>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:property_detail' tenancy.unit.property_id %}">View property</a>
+      </div>
+      <div class="property-manage-grid">
+        <form method="post" action="{% url 'rentals:save_tenancy_review' tenancy.pk 'property' %}" class="property-review-form">
+          {% csrf_token %}<h3>Rate the property</h3>
+          <fieldset class="rating-stars-field">
+            <legend>Choose a rating</legend>
+            <div class="rating-stars-input">
+              {% for value in "12345" %}<label><input type="radio" name="rating" value="{{ value }}" required aria-label="{{ value }} out of 5 stars" {% if tenancy.property_review.rating|stringformat:'s' == value %}checked{% endif %}><span aria-hidden="true">★</span></label>{% endfor %}
+            </div>
+          </fieldset>
+          <label for="property-review-{{ tenancy.pk }}">Comment</label>
+          <textarea id="property-review-{{ tenancy.pk }}" name="review" rows="3">{{ tenancy.property_review.review }}</textarea>
+          <button class="btn btn-primary" type="submit">{% if tenancy.property_review %}Update property review{% else %}Submit property review{% endif %}</button>
+          {% if tenancy.property_review.landlord_response %}<p><strong>Landlord response:</strong> {{ tenancy.property_review.landlord_response }}</p>{% endif %}
+        </form>
+        <form method="post" action="{% url 'rentals:save_tenancy_review' tenancy.pk 'service' %}" class="property-review-form">
+          {% csrf_token %}<h3>Rate the rental service</h3>
+          <fieldset class="rating-stars-field">
+            <legend>Choose a rating</legend>
+            <div class="rating-stars-input">
+              {% for value in "12345" %}<label><input type="radio" name="rating" value="{{ value }}" required aria-label="{{ value }} out of 5 stars" {% if tenancy.service_review.rating|stringformat:'s' == value %}checked{% endif %}><span aria-hidden="true">★</span></label>{% endfor %}
+            </div>
+          </fieldset>
+          <label for="service-review-{{ tenancy.pk }}">Comment</label>
+          <textarea id="service-review-{{ tenancy.pk }}" name="review" rows="3">{{ tenancy.service_review.review }}</textarea>
+          <button class="btn btn-primary" type="submit">{% if tenancy.service_review %}Update service review{% else %}Submit service review{% endif %}</button>
+          {% if tenancy.service_review.landlord_response %}<p><strong>Landlord response:</strong> {{ tenancy.service_review.landlord_response }}</p>{% endif %}
+        </form>
+      </div>
+    </section>
+  {% empty %}
+    <section class="dashboard-panel"><p class="dashboard-empty">Reviews are available after you have a tenancy.</p></section>
+  {% endfor %}
+</section>
+{% endblock %}

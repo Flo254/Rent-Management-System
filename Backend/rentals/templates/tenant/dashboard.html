@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% block title %}Tenant Dashboard | Rent Management System{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="dashboard-welcome"{% if current_tenancy %}{% with cover=current_tenancy.unit.property.images.all|first %}{% if cover and cover.image %} style="--dashboard-welcome-image: url('{% url 'api_property_image' current_tenancy.unit.property.pk cover.pk %}')" {% endif %}{% endwith %}{% endif %}>
+        <div>
+            <p class="dashboard-eyebrow">TENANT WORKSPACE</p>
+            <h1>Welcome back, <em>{{ request.user.first_name|default:request.user.username }}!</em></h1>
+            <p>Your tenancy, payments, and home-finding tools are all in one place.</p>
+            <a class="btn btn-register" href="{% url 'rentals:property_list' %}"><i class="fa-solid fa-magnifying-glass me-1"></i> Browse homes</a>
+        </div>
+        <div class="dashboard-welcome-art" aria-hidden="true"><i class="fa-solid fa-house-user"></i></div>
+    </div>
+
+    <div class="dashboard-stat-grid">
+        <article class="dashboard-stat dashboard-stat-0"><span>Current property</span><strong>{% if current_tenancy %}{{ current_tenancy.unit.property.name|truncatechars:18 }}{% else %}Not rented{% endif %}</strong></article>
+        <article class="dashboard-stat dashboard-stat-1"><span>Unit number</span><strong>{% if current_tenancy %}{{ current_tenancy.unit.unit_number }}{% else %}—{% endif %}</strong></article>
+        <article class="dashboard-stat dashboard-stat-2"><span>Rent outstanding</span><strong>KSh {{ rent_outstanding_balance|floatformat:0 }}</strong></article>
+        <article class="dashboard-stat dashboard-stat-4"><span>Deposit outstanding</span><strong>KSh {{ deposit_outstanding_balance|floatformat:0 }}</strong></article>
+        <article class="dashboard-stat dashboard-stat-0"><span>Total due</span><strong>KSh {{ outstanding_balance|floatformat:0 }}</strong></article>
+        <article class="dashboard-stat dashboard-stat-3"><span>Next payment date</span><strong>{{ next_payment|date:"M j"|default:"Not scheduled" }}</strong></article>
+    </div>
+
+    <section class="dashboard-panel tenant-reviews-dashboard">
+        <div class="dashboard-widget-heading">
+            <div><p class="dashboard-eyebrow">YOUR FEEDBACK</p><h2>Property and service reviews</h2></div>
+            <a class="btn btn-primary btn-sm" href="{% url 'rentals:tenant_reviews' %}">Add review</a>
+        </div>
+        <details class="tenant-reviews-toggle">
+            <summary><span class="show-reviews-label">Show reviews</span><span class="hide-reviews-label">Hide reviews</span></summary>
+            <div class="tenant-reviews-list">
+                <h3>Property reviews</h3>
+                {% for review in property_reviews %}
+                    <article class="dashboard-activity-row"><span><strong>{{ review.property.name }} · {{ review.rating }} / 5</strong><small>{{ review.review|default:"Rating only" }}{% if review.landlord_response %} · Landlord response: {{ review.landlord_response }}{% endif %}</small></span><a href="{% url 'rentals:tenant_reviews' %}">Edit</a></article>
+                {% empty %}<p class="dashboard-empty">You have not added a property review yet.</p>{% endfor %}
+                <h3>Rental service reviews</h3>
+                {% for review in service_reviews %}
+                    <article class="dashboard-activity-row"><span><strong>{{ review.tenancy.unit.property.name }} · {{ review.rating }} / 5</strong><small>{{ review.review|default:"Rating only" }}{% if review.landlord_response %} · Landlord response: {{ review.landlord_response }}{% endif %}</small></span><a href="{% url 'rentals:tenant_reviews' %}">Edit</a></article>
+                {% empty %}<p class="dashboard-empty">You have not added a service review yet.</p>{% endfor %}
+            </div>
+        </details>
+    </section>
+
+    <div class="dashboard-widget-grid">
+        <section class="dashboard-panel dashboard-chart-panel">
+            <div class="dashboard-widget-heading"><div><p class="dashboard-eyebrow">LAST SIX MONTHS</p><h2>Rent overview</h2></div></div>
+            <div class="dashboard-month-chart" aria-label="Monthly rent payments and charges">
+                {% for month in monthly_activity %}
+                    <div class="dashboard-month-column">
+                        <div class="dashboard-month-bars"><span class="dashboard-month-bar dashboard-month-payment" style="height: {{ month.payments_height }}%" title="Paid KSh {{ month.payments|floatformat:0 }}"></span><span class="dashboard-month-bar dashboard-month-charge" style="height: {{ month.charges_height }}%" title="Charges KSh {{ month.charges|floatformat:0 }}"></span></div>
+                        <small>{{ month.month }}</small>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="dashboard-chart-legend"><span><i class="dashboard-month-payment"></i>Payments</span><span><i class="dashboard-month-charge"></i>Rent due</span></div>
+        </section>
+
+        <section class="dashboard-panel">
+            <div class="dashboard-widget-heading">
+                <div><p class="dashboard-eyebrow">RENT STATUS</p><h2>Payment status</h2></div>
+            </div>
+            <div class="dashboard-status-chart">
+                <div class="dashboard-status-donut" style="--dashboard-status: {{ paid_percentage }}%">
+                    <span>{{ paid_percentage }}%<small>Paid</small></span>
+                </div>
+                <ul>
+                    <li><i class="dashboard-status-paid"></i>Paid (KSh {{ total_paid|floatformat:0 }})</li>
+                    <li><i class="dashboard-status-due"></i>Rent (KSh {{ rent_outstanding_balance|floatformat:0 }})</li>
+                    <li><i class="dashboard-status-due"></i>Deposit (KSh {{ deposit_outstanding_balance|floatformat:0 }})</li>
+                </ul>
+            </div>
+            <a class="btn btn-primary btn-sm mt-3" href="{% url 'rentals:tenant_payments' %}">View payments / pay rent</a>
+        </section>
+
+        <section class="dashboard-panel dashboard-recent-activity">
+            <div class="dashboard-widget-heading">
+                <div><p class="dashboard-eyebrow">LATEST UPDATES</p><h2>Recent bookings</h2></div>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:booking_list' %}">All bookings</a>
+            </div>
+            <div class="dashboard-activity-list">
+                {% for booking in bookings %}
+                    <div class="dashboard-activity-row">
+                        <span><strong>{{ booking.unit.property.name }} · {{ booking.unit.unit_number }}</strong><small>Viewing {{ booking.requested_viewing_date }}{% if booking.landlord_response %} · {{ booking.landlord_response|truncatewords:12 }}{% endif %}</small></span>
+                        <span class="dashboard-pill{% if booking.status == 'PENDING' %} dashboard-pill-warning{% elif booking.status != 'APPROVED' %} dashboard-pill-muted{% endif %}">{{ booking.get_status_display }}</span>
+                    </div>
+                {% empty %}
+                    <p class="dashboard-empty">You have no bookings yet. Browse available homes to request a viewing.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <section class="dashboard-panel dashboard-current-rental">
+        <div class="dashboard-widget-heading">
+            <div><p class="dashboard-eyebrow">YOUR RENTAL</p><h2>Current property</h2></div>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:tenant_reviews' %}">Write or manage reviews</a>
+            {% if current_tenancy %}<a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:tenant_statement' current_tenancy.id %}">View statement</a>{% endif %}
+        </div>
+        {% if current_tenancy %}
+            <div class="dashboard-property-row">
+                <div><strong>{{ current_tenancy.unit.property.name }} · Unit {{ current_tenancy.unit.unit_number }}</strong>
+                    <small>{{ current_tenancy.get_status_display }} · KSh {{ current_tenancy.monthly_rent|floatformat:2 }} / month</small>
+                </div>
+                <span class="dashboard-pill">{{ current_tenancy.get_status_display }}</span>
+            </div>
+            <div class="dashboard-rental-list dashboard-current-rental-details">
+                <div class="dashboard-rental-row"><span>Next due date</span><strong>{{ next_payment|date:"M j, Y"|default:"No unpaid charge" }}</strong></div>
+                <div class="dashboard-rental-row"><span>Tenancy starts</span><strong>{{ current_tenancy.start_date|date:"M j, Y" }}</strong></div>
+            </div>
+        {% else %}
+            <p class="dashboard-empty">No active tenancy is assigned to your account yet. Browse available homes and contact the landlord to arrange a rental.</p>
+            <a class="btn btn-primary btn-sm mt-2" href="{% url 'rentals:property_list' %}">Find a home</a>
+        {% endif %}
+    </section>
+
+    <div class="dashboard-widget-grid dashboard-secondary-grid">
+        <section class="dashboard-panel">
+            <div class="dashboard-widget-heading">
+                <div><p class="dashboard-eyebrow">PAYMENT HISTORY</p><h2>Recent payments</h2></div>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:tenant_payments' %}">View all</a>
+            </div>
+            <div class="dashboard-activity-list">
+                {% for payment in payments %}
+                    <div class="dashboard-activity-row">
+                        <span><strong>KSh {{ payment.amount|floatformat:2 }} · {{ payment.get_status_display }}</strong><small>{{ payment.get_method_display }} · {{ payment.reference|default:"No reference" }}</small></span>
+                        <small>{{ payment.paid_at|date:"M j"|default:"—" }}</small>
+                    </div>
+                {% empty %}
+                    <p class="dashboard-empty">Your recorded payments will appear here.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="dashboard-panel">
+            <div class="dashboard-widget-heading">
+                <div><p class="dashboard-eyebrow">HOME CARE</p><h2>Maintenance updates</h2></div>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:maintenance_list' %}">Open requests</a>
+            </div>
+            <div class="dashboard-activity-list">
+                {% for item in maintenance_requests %}
+                    <div class="dashboard-activity-row">
+                        <span><strong>{{ item.category }} · {{ item.get_status_display }}</strong><small>{{ item.description|truncatewords:14 }}</small></span>
+                        <small>{{ item.created_at|date:"M j" }}</small>
+                    </div>
+                {% empty %}
+                    <p class="dashboard-empty">Maintenance requests and their updates will appear here.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <section class="dashboard-quick-actions">
+        <div class="dashboard-widget-heading">
+            <div><p class="dashboard-eyebrow">SHORTCUTS</p><h2>Quick actions</h2></div>
+        </div>
+        <div class="dashboard-shortcuts">
+            <a class="dashboard-shortcut" href="{% url 'rentals:property_list' %}"><i class="fa-solid fa-magnifying-glass"></i> Browse properties</a>
+            <a class="dashboard-shortcut" href="{% url 'rentals:booking_list' %}"><i class="fa-regular fa-calendar-check"></i> My bookings</a>
+            <a class="dashboard-shortcut" href="{% url 'rentals:tenant_payments' %}"><i class="fa-solid fa-money-bill-wave"></i> Payments</a>
+            <a class="dashboard-shortcut" href="{% url 'rentals:tenant_reviews' %}"><i class="fa-solid fa-star"></i> My reviews</a>
+            <a class="dashboard-shortcut" href="{% url 'rentals:maintenance_list' %}"><i class="fa-solid fa-screwdriver-wrench"></i> Maintenance</a>
+            <a class="dashboard-shortcut" href="{% url 'rentals:notification_list' %}"><i class="fa-regular fa-bell"></i> Notifications</a>
+        </div>
+    </section>
+
+</section>
+{% endblock %}

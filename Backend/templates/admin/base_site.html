@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{{ title }} | Rent Management System{% endblock %}
+{% block extrastyle %}
+  {{ block.super }}
+  {% get_static_prefix as STATIC_PREFIX %}
+  <link rel="stylesheet" href="{{ STATIC_PREFIX }}style/admin-dashboard.css">
+{% endblock %}
+{% block branding %}
+<h1 id="site-name"><a href="{% url 'staff_dashboard' %}">Rent Management Administration</a></h1>
+{% endblock %}
+{% block nav-global %}
+<a class="admin-dashboard-link" href="{% url 'staff_dashboard' %}">
+  {% if user.profile.profile_photo %}
+    <img class="admin-profile-avatar" src="{% url 'api_profile_photo' %}" alt="">
+  {% else %}
+    <span class="admin-profile-avatar-fallback">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+  {% endif %}
+  Operations dashboard
+</a>
+{% endblock %}

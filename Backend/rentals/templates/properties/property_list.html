@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Properties{% endblock %}
+{% block content %}
+<section class="container py-4 public-properties-page">
+  <div class="public-properties-heading">
+    <p class="dashboard-eyebrow">FIND YOUR NEXT HOME</p>
+    <h1>Available properties</h1>
+    <p>Browse rental homes and request a viewing that works for you.</p>
+  </div>
+  {% if search_error %}<div class="alert alert-danger" role="alert">{{ search_error }}</div>{% endif %}
+  <div class="public-property-grid">
+    {% for property in properties %}
+      <article class="public-property-card">
+        {% with cover=property.images.all|first %}
+          {% if cover and cover.image %}
+            <img class="public-property-cover" src="{% url 'api_property_image' property.pk cover.pk %}" alt="Photo of {{ property.name }}">
+          {% else %}
+            <div class="public-property-cover public-property-placeholder"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Photo coming soon</span></div>
+          {% endif %}
+        {% endwith %}
+        <div class="public-property-content">
+          <h2>{{ property.name }}</h2>
+          <p>{{ property.location }}, {{ property.town }}, {{ property.county }}</p>
+          <a class="btn btn-primary" href="{% url 'rentals:property_detail' property.pk %}">View property and location <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        </div>
+      </article>
+    {% empty %}
+      <p class="dashboard-empty">No properties match those filters. Try another location, property type, or rent limit.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

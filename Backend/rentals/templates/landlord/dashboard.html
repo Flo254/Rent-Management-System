@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+{% block title %}Landlord Dashboard | Rent Management System{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <div class="dashboard-welcome"{% with cover=properties.0.images.all|first %}{% if cover and cover.image %} style="--dashboard-welcome-image: url('{% url 'api_property_image' properties.0.pk cover.pk %}')" {% endif %}{% endwith %}>
+        <div>
+            <p class="dashboard-eyebrow">LANDLORD WORKSPACE</p>
+            <h1>Welcome back, <em>{{ request.user.first_name|default:request.user.username }}!</em></h1>
+            <p>Manage your properties, tenants, and rental activity from one place.</p>
+            <a class="btn btn-register" href="{% url 'rentals:property_create' %}"><i class="fa-solid fa-plus me-1"></i> Add property</a>
+        </div>
+        <div class="dashboard-welcome-art" aria-hidden="true"><i class="fa-solid fa-house"></i></div>
+    </div>
+
+    <div class="dashboard-stat-grid">
+        <article class="dashboard-stat dashboard-stat-0"><span>Properties</span><strong>{{ property_count }}</strong></article>
+        <article class="dashboard-stat dashboard-stat-1"><span>Rental units</span><strong>{{ unit_count }}</strong></article>
+        <article class="dashboard-stat dashboard-stat-2"><span>Occupied units</span><strong>{{ occupied_count }}</strong></article>
+        <article class="dashboard-stat dashboard-stat-3"><span>Active tenants</span><strong>{{ tenant_count }}</strong></article>
+        <article class="dashboard-stat dashboard-stat-4"><span>Pending bookings</span><strong>{{ pending_bookings }}</strong></article>
+    </div>
+
+    <div class="dashboard-widget-grid">
+        <section class="dashboard-panel dashboard-chart-panel">
+            <div class="dashboard-widget-heading"><div><p class="dashboard-eyebrow">LAST SIX MONTHS</p><h2>Rent overview</h2></div></div>
+            <div class="dashboard-month-chart" aria-label="Monthly rent payments and charges">
+                {% for month in monthly_activity %}
+                    <div class="dashboard-month-column">
+                        <div class="dashboard-month-bars"><span class="dashboard-month-bar dashboard-month-payment" style="height: {{ month.payments_height }}%" title="Payments KSh {{ month.payments|floatformat:0 }}"></span><span class="dashboard-month-bar dashboard-month-charge" style="height: {{ month.charges_height }}%" title="Charges KSh {{ month.charges|floatformat:0 }}"></span></div>
+                        <small>{{ month.month }}</small>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="dashboard-chart-legend"><span><i class="dashboard-month-payment"></i>Collected</span><span><i class="dashboard-month-charge"></i>Rent charges</span></div>
+        </section>
+
+        <section class="dashboard-panel">
+            <div class="dashboard-widget-heading">
+                <div><p class="dashboard-eyebrow">OCCUPANCY</p><h2>Property status</h2></div>
+            </div>
+            <div class="dashboard-status-chart">
+                <div class="dashboard-status-donut" style="--dashboard-status: {{ occupancy_rate }}%">
+                    <span>{{ occupancy_rate }}%<small>Occupied</small></span>
+                </div>
+                <ul>
+                    <li><i class="dashboard-status-paid"></i>Occupied ({{ occupied_count }})</li>
+                    <li><i class="dashboard-status-due"></i>Vacant ({{ vacant_count }})</li>
+                </ul>
+            </div>
+            <div class="dashboard-rental-list mt-3">
+                <div class="dashboard-rental-row"><span>Open maintenance</span><strong>{{ pending_maintenance }}</strong></div>
+                <div class="dashboard-rental-row"><span>Unpaid rent charges</span><strong>KSh {{ unpaid_charges|floatformat:2 }}</strong></div>
+                <div class="dashboard-rental-row"><span>Outstanding deposits</span><strong>KSh {{ deposit_outstanding|floatformat:2 }}</strong></div>
+                <div class="dashboard-rental-row"><span>Total outstanding</span><strong>KSh {{ total_outstanding|floatformat:2 }}</strong></div>
+                <div class="dashboard-rental-row"><span>Recorded rent payments</span><strong>KSh {{ successful_payments|floatformat:2 }}</strong></div>
+            </div>
+        </section>
+
+        <section class="dashboard-panel dashboard-recent-activity">
+            <div class="dashboard-widget-heading">
+                <div><p class="dashboard-eyebrow">LATEST REQUESTS</p><h2>Recent bookings</h2></div>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:landlord_bookings' %}">View bookings</a>
+            </div>
+            <div class="dashboard-activity-list">
+                {% for booking in recent_bookings %}
+                    <div class="dashboard-activity-row">
+                        <span><strong>{{ booking.tenant.get_full_name|default:booking.tenant.username }}</strong><small>{{ booking.unit }} · {{ booking.requested_viewing_date }}</small></span>
+                        <span class="dashboard-pill{% if booking.status == 'PENDING' %} dashboard-pill-warning{% elif booking.status != 'APPROVED' %} dashboard-pill-muted{% endif %}">{{ booking.get_status_display }}</span>
+                    </div>
+                {% empty %}
+                    <p class="dashboard-empty">New viewing requests will appear here.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <section class="dashboard-featured">
+        <div class="dashboard-widget-heading">
+            <div><p class="dashboard-eyebrow">PROPERTY PORTFOLIO</p><h2>My properties</h2></div>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:landlord_property_list' %}">Manage properties</a>
+        </div>
+        <div class="dashboard-featured-grid">
+            {% for property in properties|slice:":3" %}
+                <article class="dashboard-featured-card">
+                    <a class="dashboard-featured-image" href="{% url 'rentals:landlord_property_detail' property.id %}" aria-label="Manage {{ property.name }}">
+                        {% with cover=property.images.all|first %}
+                            {% if cover and cover.image %}
+                                <img src="{% url 'api_property_image' property.pk cover.pk %}" alt="{{ property.name }}" loading="lazy">
+                            {% else %}
+                                <span class="dashboard-featured-placeholder" aria-hidden="true"><i class="fa-solid fa-house"></i></span>
+                            {% endif %}
+                        {% endwith %}
+                    </a>
+                    <div class="dashboard-featured-content">
+                        <div class="dashboard-featured-title">
+                            <strong>{{ property.name }}</strong>
+                            <span class="dashboard-pill{% if not property.is_published %} dashboard-pill-muted{% endif %}">{% if property.is_published %}Published{% else %}Draft{% endif %}</span>
+                        </div>
+                        <p>{{ property.town }}, {{ property.county }}</p>
+                        <div class="dashboard-featured-meta">
+                            <span>{{ property.units.all|length }} unit{{ property.units.all|length|pluralize }}</span>
+                            <a href="{% url 'rentals:landlord_property_detail' property.id %}">Manage <i class="fa-solid fa-arrow-right"></i></a>
+                        </div>
+                    </div>
+                </article>
+            {% empty %}
+                <p class="dashboard-empty">You haven’t added a property yet. Add one to start listing units and managing rentals.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="dashboard-widget-grid dashboard-secondary-grid">
+        <section class="dashboard-panel">
+            <div class="dashboard-widget-heading"><div><p class="dashboard-eyebrow">TENANT FEEDBACK</p><h2>Property reviews</h2></div></div>
+            {% for review in recent_property_reviews %}
+                <div class="dashboard-activity-row"><span><strong>{{ review.property.name }} · {{ review.rating }}/5</strong><small>{{ review.tenant.get_full_name|default:review.tenant.username }}{% if review.review %} · {{ review.review|truncatewords:12 }}{% endif %}</small></span><a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:landlord_property_detail' review.property_id %}">Reply</a></div>
+            {% empty %}<p class="dashboard-empty">Property reviews will appear here.</p>{% endfor %}
+        </section>
+        <section class="dashboard-panel">
+            <div class="dashboard-widget-heading"><div><p class="dashboard-eyebrow">RENTAL SERVICE</p><h2>Service reviews</h2></div></div>
+            {% for review in recent_service_reviews %}
+                <div class="dashboard-activity-row"><span><strong>{{ review.tenancy.unit.property.name }} · {{ review.rating }}/5</strong><small>{{ review.tenant.get_full_name|default:review.tenant.username }}{% if review.review %} · {{ review.review|truncatewords:12 }}{% endif %}</small></span><a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:landlord_property_detail' review.tenancy.unit.property_id %}">Reply</a></div>
+            {% empty %}<p class="dashboard-empty">Service reviews will appear here.</p>{% endfor %}
+        </section>
+        <section class="dashboard-panel dashboard-bookings-wide">
+            <div class="dashboard-widget-heading">
+                <div><p class="dashboard-eyebrow">FINANCIAL ACTIVITY</p><h2>Recent payments</h2></div>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:landlord_payments' %}">Payment history</a>
+            </div>
+            <div class="dashboard-table-wrap">
+                <table class="dashboard-table">
+                    <thead><tr><th>Tenant</th><th>Property / unit</th><th>Amount</th><th>Method</th><th>Date</th></tr></thead>
+                    <tbody>
+                        {% for payment in recent_payments %}
+                            <tr>
+                                <td>{{ payment.tenant.get_full_name|default:payment.tenant.username }}</td>
+                                <td>{{ payment.tenancy.unit.property.name }} · {{ payment.tenancy.unit.unit_number }}</td>
+                                <td>KSh {{ payment.amount|floatformat:2 }}</td>
+                                <td>{{ payment.get_method_display }}</td>
+                                <td>{{ payment.paid_at|date:"M j, Y"|default:"—" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5">Successful payments will appear here when recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <section class="dashboard-quick-actions">
+        <div class="dashboard-widget-heading">
+            <div><p class="dashboard-eyebrow">SHORTCUTS</p><h2>Quick actions</h2></div>
+        </div>
+        <div class="dashboard-shortcuts">
+        <a class="dashboard-shortcut" href="{% url 'rentals:tenancy_list' %}"><i class="fa-solid fa-key"></i> Manage tenancies</a>
+        <a class="dashboard-shortcut" href="{% url 'rentals:record_payment' %}"><i class="fa-solid fa-money-bill-wave"></i> Record payment</a>
+        <form class="dashboard-shortcut-form" method="post" action="{% url 'rentals:generate_monthly_charges' %}">
+            {% csrf_token %}
+            <button type="submit" class="dashboard-shortcut"><i class="fa-regular fa-calendar"></i> Generate rent charges</button>
+        </form>
+        <a class="dashboard-shortcut" href="{% url 'rentals:maintenance_list' %}"><i class="fa-solid fa-screwdriver-wrench"></i> Maintenance ({{ pending_maintenance }})</a>
+        <a class="dashboard-shortcut" href="{% url 'rentals:deposit_list' %}"><i class="fa-solid fa-vault"></i> Deposit ledger</a>
+        <a class="dashboard-shortcut" href="{% url 'rentals:landlord_property_list' %}"><i class="fa-solid fa-star"></i> Property feedback ({{ reviews_awaiting_response }} awaiting response)</a>
+        <a class="dashboard-shortcut" href="{% url 'rentals:provider_list' %}"><i class="fa-solid fa-user-gear"></i> Service providers</a>
+        </div>
+    </section>
+</section>
+{% endblock %}

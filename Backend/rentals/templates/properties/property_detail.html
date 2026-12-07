@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% block title %}{{ property.name }}{% endblock %}
+{% block content %}
+<section class="container py-4 public-property-detail">
+  <div class="public-detail-heading">
+    <div class="property-badge-group">
+      <span class="badge badge-published">{{ property.town }}, {{ property.county }}</span>
+      {% if average_rating %}<span class="badge badge-rating"><strong>{{ average_rating|floatformat:1 }}</strong> <span class="stars">★</span> / 5</span>{% else %}<span class="badge badge-rating">No ratings</span>{% endif %}
+      <span class="badge badge-reviews">{{ review_count }} review{{ review_count|pluralize }}</span>
+    </div>
+    <h1>{{ property.name }}</h1>
+    <p class="property-location"><i class="fa-solid fa-location-dot me-2"></i>{{ property.location }}, {{ property.town }}, {{ property.county }}</p>
+  </div>
+  <div class="public-detail-body">
+    <div class="public-detail-main">
+      <div class="public-detail-gallery">
+        {% for image in property.images.all %}
+          {% if image.image %}<img src="{% url 'api_property_image' property.pk image.pk %}" alt="Photo of {{ property.name }}">{% endif %}
+        {% empty %}
+          <div class="public-property-cover public-property-placeholder"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Property photos will appear here</span></div>
+        {% endfor %}
+      </div>
+
+      {% if property.description %}
+        <div class="public-detail-description">
+          <p>{{ property.description }}</p>
+        </div>
+      {% endif %}
+
+      {% if property.directions %}
+        <div class="public-detail-information">
+          <strong>Directions:</strong> {{ property.directions }}
+        </div>
+      {% endif %}
+
+      {% if property.map_location %}
+        <a class="btn btn-outline-primary mt-3" href="{{ property.map_location }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-map-location-dot me-1"></i> Open property map</a>
+      {% endif %}
+    </div>
+
+    <aside class="public-detail-sidebar">
+      <div class="sidebar-card rating-card">
+        <h3 class="card-title">Tenant Rating</h3>
+        <div class="rating-display">
+          <span class="rating-value">{% if average_rating %}{{ average_rating|floatformat:1 }}{% else %}--{% endif %}</span>
+          <span class="rating-stars">{% for s in "12345" %}{% if average_rating and forloop.counter <= average_rating|floatformat:0 %}★{% else %}☆{% endif %}{% endfor %}</span>
+        </div>
+        <p class="rating-count">{{ review_count }} review{{ review_count|pluralize }}</p>
+        <p class="rating-views">{{ view_count }} view{{ view_count|pluralize }}</p>
+        {% if can_review %}
+          <a href="#property-reviews" class="btn btn-primary btn-block mt-3">Write a review</a>
+        {% elif not user.is_authenticated %}
+          <p class="hint">Sign in as a tenant to review this property.</p>
+        {% else %}
+          <p class="hint">Only tenants with a tenancy here can review.</p>
+        {% endif %}
+      </div>
+
+      <div class="sidebar-card units-card">
+        <h3 class="card-title">Rental Units</h3>
+        <table class="table public-unit-table">
+          <thead><tr><th>Unit</th><th>Type</th><th>Rent</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for unit in property.units.all %}
+            <tr>
+              <td>{{ unit.unit_number }}</td>
+              <td>{{ unit.get_unit_type_display }}</td>
+              <td>KSh {{ unit.monthly_rent|floatformat:0 }}</td>
+              <td>{% if unit.is_occupied %}<span class="pill pill-muted">Occupied</span>{% else %}<span class="pill">Available</span>{% endif %}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4">No units added yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </aside>
+  </div>
+
+  <section class="property-reviews-section" id="property-reviews" aria-labelledby="property-reviews-title">
+    <div class="property-reviews-heading">
+      <div>
+        <p class="dashboard-eyebrow">TENANT FEEDBACK</p>
+        <h2 id="property-reviews-title">Reviews for {{ property.name }}</h2>
+        <p>Ratings and comments from tenants who have lived here.</p>
+      </div>
+      {% if can_review %}<a class="btn btn-primary" href="#write-review">Write a review</a>{% endif %}
+    </div>
+
+    <div class="property-reviews-overview">
+      <div class="property-review-score">
+        <strong>{% if average_rating %}{{ average_rating|floatformat:1 }}{% else %}--{% endif %}</strong>
+        <span class="property-review-stars" aria-label="Average rating out of 5 stars">{% for s in "12345" %}{% if average_rating and forloop.counter <= average_rating|floatformat:0 %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}</span>
+        <span>{{ review_count }} verified review{{ review_count|pluralize }}</span>
+      </div>
+      <div class="property-rating-breakdown" aria-label="Ratings breakdown">
+        {% for row in rating_breakdown %}
+          <div class="property-rating-row"><span>{{ row.rating }} stars</span><div class="property-rating-track"><span style="width:{% if review_count %}{% widthratio row.count review_count 100 %}{% else %}0{% endif %}%"></span></div><span>{{ row.count }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="property-review-list">
+      {% for review in reviews %}
+        <article class="public-review-card">
+          <div class="public-review-card-heading">
+            <div><strong>{{ review.tenant.get_full_name|default:review.tenant.username }}</strong><span class="verified-tenant-badge">Verified tenant</span></div>
+            <time datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"M j, Y" }}</time>
+          </div>
+          <div class="property-review-stars" aria-label="{{ review.rating }} out of 5 stars">{% for s in "12345" %}{% if forloop.counter <= review.rating %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}</div>
+          {% if review.review %}<p>{{ review.review|linebreaksbr }}</p>{% else %}<p class="review-rating-only">Tenant left a rating.</p>{% endif %}
+          {% if review.landlord_response %}<div class="landlord-review-response"><strong>Landlord response</strong><p>{{ review.landlord_response|linebreaksbr }}</p></div>{% endif %}
+          {% if user.is_authenticated and review.tenant_id != user.id %}<form method="post" action="{% url 'rentals:report_review' 'property' review.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Report review</button></form>{% endif %}
+        </article>
+      {% empty %}
+        <div class="property-review-empty"><strong>No reviews yet</strong><p>Be the first verified tenant to share feedback about this property.</p></div>
+      {% endfor %}
+    </div>
+
+    {% if can_review %}
+      <div class="property-review-write" id="write-review">
+        <div><p class="dashboard-eyebrow">YOUR EXPERIENCE MATTERS</p><h3>Rate your tenancy</h3><p>You can leave one property review and one rental service review for each tenancy.</p></div>
+        {% for tenancy in review_tenancies %}
+          <div class="property-review-form-grid">
+            <form method="post" action="{% url 'rentals:save_tenancy_review' tenancy.pk 'property' %}" class="property-review-form">
+              {% csrf_token %}<input type="hidden" name="next" value="{% url 'rentals:property_detail' property.pk %}#write-review"><h4>Property review</h4>
+              <fieldset class="rating-stars-field"><legend>Choose a rating</legend><div class="rating-stars-input">{% for value in "12345" %}<label><input type="radio" name="rating" value="{{ value }}" required aria-label="{{ value }} out of 5 stars" {% if tenancy.property_review.rating|stringformat:'s' == value %}checked{% endif %}><span aria-hidden="true">&#9733;</span></label>{% endfor %}</div></fieldset>
+              <label for="property-comment-{{ tenancy.pk }}">Your comments</label><textarea id="property-comment-{{ tenancy.pk }}" name="review" rows="4" maxlength="2000">{{ tenancy.property_review.review }}</textarea>
+              <button class="btn btn-primary" type="submit">{% if tenancy.property_review %}Update property review{% else %}Submit property review{% endif %}</button>
+            </form>
+            <form method="post" action="{% url 'rentals:save_tenancy_review' tenancy.pk 'service' %}" class="property-review-form">
+              {% csrf_token %}<input type="hidden" name="next" value="{% url 'rentals:property_detail' property.pk %}#write-review"><h4>Rental service review</h4>
+              <fieldset class="rating-stars-field"><legend>Choose a rating</legend><div class="rating-stars-input">{% for value in "12345" %}<label><input type="radio" name="rating" value="{{ value }}" required aria-label="{{ value }} out of 5 stars" {% if tenancy.service_review.rating|stringformat:'s' == value %}checked{% endif %}><span aria-hidden="true">&#9733;</span></label>{% endfor %}</div></fieldset>
+              <label for="service-comment-{{ tenancy.pk }}">Your comments</label><textarea id="service-comment-{{ tenancy.pk }}" name="review" rows="4" maxlength="2000">{{ tenancy.service_review.review }}</textarea>
+              <button class="btn btn-primary" type="submit">{% if tenancy.service_review %}Update service review{% else %}Submit service review{% endif %}</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="service-review-summary">
+      <h3>Rental service feedback</h3>
+      <p>{% if service_average_rating %}<strong>{{ service_average_rating|floatformat:1 }} / 5</strong> average{% else %}No service ratings yet{% endif %} · {{ service_review_count }} review{{ service_review_count|pluralize }}</p>
+      <div class="property-review-list service-review-list">
+        {% for review in service_reviews %}
+          <article class="public-review-card">
+            <div class="public-review-card-heading">
+              <div><strong>{{ review.tenancy.tenant.get_full_name|default:review.tenancy.tenant.username }}</strong><span class="verified-tenant-badge">Verified tenant</span></div>
+              <time datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"M j, Y" }}</time>
+            </div>
+            <div class="property-review-stars" aria-label="{{ review.rating }} out of 5 stars">{% for s in "12345" %}{% if forloop.counter <= review.rating %}&#9733;{% else %}&#9734;{% endif %}{% endfor %}</div>
+            {% if review.review %}<p>{{ review.review|linebreaksbr }}</p>{% else %}<p class="review-rating-only">Tenant left a rating.</p>{% endif %}
+            {% if review.landlord_response %}<div class="landlord-review-response"><strong>Landlord response</strong><p>{{ review.landlord_response|linebreaksbr }}</p></div>{% endif %}
+            {% if user.is_authenticated and review.tenancy.tenant_id != user.id %}<form method="post" action="{% url 'rentals:report_review' 'service' review.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Report review</button></form>{% endif %}
+          </article>
+        {% empty %}<p class="property-review-empty">There are no rental service reviews yet.</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+</section>
+{% endblock %}

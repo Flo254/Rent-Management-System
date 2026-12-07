@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}My Profile | Rent Management System{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>My Profile</h2>
+    <p class="text-center text-muted mb-4">
+        Update your personal details below.
+    </p>
+
+    <form method="POST" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <label class="profile-page-photo profile-photo-upload" for="id_profile_photo" title="Choose a profile photo">
+            {% if user.profile.profile_photo %}
+                <img src="{% url 'api_profile_photo' %}" alt="Current profile photo">
+            {% else %}
+                <span>{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+            {% endif %}
+            <small class="profile-photo-edit">Click photo to change</small>
+        </label>
+        <p class="profile-photo-hint">Choose a photo, then select Save Changes to upload it.</p>
+
+        {% for field in form %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                </label>
+                {{ field }}
+                {% if field.errors %}
+                    <div class="text-danger small mt-1">{{ field.errors }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn-primary flex-grow-1">Save Changes</button>
+            <a href="{% url 'rentals:password_change' %}" class="btn btn-outline-secondary">
+                Change Password
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

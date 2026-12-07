@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Incoming Bookings{% endblock %}{% block content %}
+<section class="container py-4"><h1>Incoming Bookings</h1>
+{% for booking in bookings %}<div class="card mb-2"><div class="card-body"><strong>{{ booking.tenant.username }}</strong> - {{ booking.unit }} - {{ booking.status }}
+{% if booking.status == 'PENDING' %}<a class="btn btn-sm btn-success" href="{% url 'rentals:approve_booking' booking.pk %}">Approve</a> <a class="btn btn-sm btn-danger" href="{% url 'rentals:reject_booking' booking.pk %}">Reject</a>{% endif %}</div></div>{% endfor %}
+</section>{% endblock %}

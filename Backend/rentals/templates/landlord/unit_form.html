@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Unit{% endblock %}
+{% block content %}
+<section class="container py-4"><h1>{% if unit %}Edit{% else %}Add{% endif %} Unit - {{ property.name }}</h1>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Save</button></form></section>
+{% endblock %}

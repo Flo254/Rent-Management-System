@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Register | Rent Management System{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Create an Account</h2>
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="POST" novalidate>
+        {% csrf_token %}
+
+        {% for field in form %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                </label>
+                {{ field }}
+                {% if field.help_text %}
+                    <div class="form-text small">{{ field.help_text|safe }}</div>
+                {% endif %}
+                {% if field.errors %}
+                    <div class="text-danger small mt-1">{{ field.errors }}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <button type="submit" class="btn-primary w-100">Create Account</button>
+    </form>
+
+    <p class="text-center mt-3">
+        Already registered?
+        <a href="{% url 'rentals:login' %}">Login here</a>
+    </p>
+</div>
+{% endblock %}

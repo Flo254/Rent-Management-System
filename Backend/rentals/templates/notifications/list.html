@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block title %}Notifications{% endblock %}{% block content %}
+<section class="container py-4"><h1>Notifications</h1>{% for item in notifications %}
+<div class="card mb-2"><div class="card-body"><strong>{{ item.title }}</strong>{% if not item.is_read %} <span class="badge bg-primary">Unread</span>{% endif %}<p>{{ item.body }}</p><a href="{% url 'rentals:notification_mark_read' item.pk %}">Mark read</a></div></div>
+{% empty %}<p>No notifications.</p>{% endfor %}</section>{% endblock %}

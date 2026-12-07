@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block title %}Statement{% endblock %}{% block content %}
+<section class="container py-4"><h1>Tenancy Statement</h1><p><strong>Outstanding:</strong> KSh {{ outstanding }}</p>
+<h2 class="h4">Charges</h2><table class="table"><tr><th>Month</th><th>Amount</th><th>Paid</th></tr>{% for charge in charges %}<tr><td>{{ charge.month }}</td><td>KSh {{ charge.amount }}</td><td>{{ charge.is_paid }}</td></tr>{% endfor %}</table>
+<h2 class="h4">Payments</h2><table class="table"><tr><th>Date</th><th>Amount</th><th>Reference</th></tr>{% for payment in payments %}<tr><td>{{ payment.paid_at }}</td><td>KSh {{ payment.amount }}</td><td>{{ payment.reference }}</td></tr>{% endfor %}</table></section>{% endblock %}

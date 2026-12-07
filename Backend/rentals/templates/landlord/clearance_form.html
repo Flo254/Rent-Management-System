@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block title %}Deposit Deduction{% endblock %}{% block content %}
+<section class="container py-4"><h1>Deposit Deduction</h1><p>Current deposit balance: KSh {{ balance }}</p><form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Save Deduction</button></form></section>{% endblock %}

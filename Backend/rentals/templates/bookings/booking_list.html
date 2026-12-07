@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block title %}Bookings{% endblock %}{% block content %}
+<section class="container py-4"><div class="d-flex justify-content-between"><h1>My Bookings</h1><a class="btn btn-primary" href="{% url 'rentals:create_booking' %}">Request Viewing</a></div>
+{% for booking in bookings %}<div class="card mb-2"><div class="card-body"><strong>{{ booking.unit }}</strong> - {{ booking.requested_viewing_date }} - {{ booking.status }}
+{% if booking.status == 'PENDING' %}<a class="btn btn-sm btn-warning" href="{% url 'rentals:cancel_booking' booking.pk %}">Cancel</a>{% endif %}</div></div>{% empty %}<p>No bookings.</p>{% endfor %}</section>{% endblock %}

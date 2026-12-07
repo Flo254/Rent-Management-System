@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block title %}Report Maintenance{% endblock %}{% block content %}
+<section class="container py-4"><h1>Report Maintenance Issue</h1><form method="post" enctype="multipart/form-data">{% csrf_token %}
+<label class="form-label">Tenancy</label><select class="form-select mb-3" name="tenancy">{% for tenancy in tenancies %}<option value="{{ tenancy.pk }}">{{ tenancy }}</option>{% endfor %}</select>{{ form.as_p }}<button class="btn btn-primary">Submit</button></form></section>{% endblock %}

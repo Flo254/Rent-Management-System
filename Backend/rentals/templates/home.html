@@ -1,0 +1,104 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Home | Rent Management System{% endblock %}
+
+{% block content %}
+<section class="reference-home-hero" id="home" style="--reference-hero-image: url('{% static 'images/hero-house.webp' %}')">
+    <div class="reference-hero-shade"></div>
+    <div class="container reference-hero-content">
+        <p class="reference-eyebrow">A BETTER WAY TO FIND HOME</p>
+        <h1>Find Your <span>Perfect Home</span></h1>
+        <p class="reference-hero-copy">Discover verified rental homes, book viewings and manage your rent with confidence.</p>
+        <a href="{% url 'rentals:property_list' %}" class="btn reference-hero-button">Explore Properties <i class="fa-solid fa-arrow-right ms-2"></i></a>
+        <form class="reference-search" method="get" action="{% url 'rentals:property_list' %}" id="property-search">
+            <label>
+                <span>Location</span>
+                <span class="reference-search-input"><i class="fa-solid fa-location-dot"></i><input type="search" name="location" placeholder="Town or neighbourhood" aria-label="Location"></span>
+            </label>
+            <label>
+                <span>Property type</span>
+                <span class="reference-search-input"><i class="fa-solid fa-house"></i><select name="property_type" aria-label="Property type">
+                    <option value="">Any type</option>
+                    <option value="SINGLE_ROOM">Single room</option>
+                    <option value="BEDSITTER">Bedsitter</option>
+                    <option value="ONE_BEDROOM">One bedroom</option>
+                    <option value="TWO_BEDROOM">Two bedrooms</option>
+                </select></span>
+            </label>
+            <label>
+                <span>Maximum rent</span>
+                <span class="reference-search-input"><i class="fa-solid fa-money-bill-wave"></i><input type="number" name="max_rent" min="0" placeholder="Any budget" aria-label="Maximum rent"></span>
+            </label>
+            <button type="submit"><i class="fa-solid fa-magnifying-glass me-2"></i>Search homes</button>
+        </form>
+    </div>
+</section>
+
+<section class="reference-benefits" aria-label="Why rent with us">
+    <div class="container">
+        <a class="reference-benefit reference-benefit-verified" href="{% url 'rentals:property_list' %}">
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i><span><strong>Verified listings</strong><small>Homes reviewed by our team</small></span>
+        </a>
+        <a class="reference-benefit reference-benefit-secure" href="{% if user.is_authenticated %}{% if user.is_staff %}{% url 'staff_dashboard' %}{% elif user.profile.role == 'LANDLORD' or user.profile.role == 'CARETAKER' %}{% url 'rentals:landlord_payments' %}{% else %}{% url 'rentals:tenant_payments' %}{% endif %}{% else %}{% url 'rentals:login' %}{% endif %}">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i><span><strong>Secure payments</strong><small>Manage rent with confidence</small></span>
+        </a>
+        <a class="reference-benefit reference-benefit-support" href="#contact">
+            <i class="fa-solid fa-headset" aria-hidden="true"></i><span><strong>Tenant support</strong><small>Help when you need it</small></span>
+        </a>
+        <a class="reference-benefit reference-benefit-viewings" href="{% url 'rentals:property_list' %}">
+            <i class="fa-solid fa-calendar-check" aria-hidden="true"></i><span><strong>Easy viewings</strong><small>Book directly from a listing</small></span>
+        </a>
+    </div>
+</section>
+
+<section class="reference-featured" id="featured-properties">
+    <div class="container">
+        <div class="reference-section-heading">
+            <div><p class="dashboard-eyebrow">HAND-PICKED FOR YOU</p><h2>Featured Properties</h2><p>Explore some of the latest homes available to rent.</p></div>
+            <a class="reference-view-all" href="{% url 'rentals:property_list' %}">View all properties <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        </div>
+        <div class="reference-property-grid">
+            {% for property in featured_properties %}
+                <article class="reference-property-card">
+                    <a class="reference-property-image" href="{% url 'rentals:property_detail' property.pk %}">
+                        {% with cover=property.images.all|first %}
+                            {% if cover and cover.image %}
+                                <img src="{% url 'api_property_image' property.pk cover.pk %}" alt="Photo of {{ property.name }}" loading="lazy">
+                            {% else %}
+                                <span class="reference-property-placeholder"><i class="fa-solid fa-house"></i></span>
+                            {% endif %}
+                        {% endwith %}
+                        <span class="reference-property-badge">For rent</span>
+                    </a>
+                    <div class="reference-property-info">
+                        <p class="reference-property-location"><i class="fa-solid fa-location-dot"></i> {{ property.town }}, {{ property.county }}</p>
+                        <h3><a href="{% url 'rentals:property_detail' property.pk %}">{{ property.name }}</a></h3>
+                        <div class="reference-property-meta"><span><i class="fa-solid fa-door-open"></i> {{ property.vacant_unit_count }} available</span><strong>{% if property.starting_rent %}KSh {{ property.starting_rent|floatformat:0 }}<small> / month</small>{% else %}Contact for rent{% endif %}</strong></div>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="reference-empty-listing"><i class="fa-solid fa-house-circle-check"></i><p>New homes will appear here as soon as they are listed.</p><a href="{% url 'rentals:property_list' %}">Browse all properties</a></div>
+            {% endfor %}
+            <article class="reference-property-cta">
+                <span class="reference-cta-icon"><i class="fa-solid fa-key"></i></span>
+                <h3>Ready to find your next home?</h3>
+                <p>Browse available rentals and request a viewing that works for you.</p>
+                <a href="{% url 'rentals:property_list' %}">Explore all homes <i class="fa-solid fa-arrow-right ms-1"></i></a>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="reference-about" id="about">
+    <div class="container">
+        <div>
+            <p class="dashboard-eyebrow">RENTING MADE SIMPLE</p>
+            <h2>One place to find a home and manage your rental.</h2>
+        </div>
+        <p>Compare available homes, arrange viewings, make secure rent payments and keep in touch with your landlord from one trusted workspace.</p>
+        <a href="{% url 'rentals:property_list' %}">Start exploring <i class="fa-solid fa-arrow-right ms-1"></i></a>
+    </div>
+</section>
+{% endblock %}

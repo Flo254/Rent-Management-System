@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block title %}Deposit Ledger{% endblock %}{% block content %}
+<section class="container py-4"><h1>Deposit Ledger</h1><table class="table"><tr><th>Tenancy</th><th>Type</th><th>Amount</th><th>Reason</th></tr>
+{% for item in ledger %}<tr><td>{{ item.tenancy }}</td><td>{{ item.transaction_type }}</td><td>KSh {{ item.amount }}</td><td>{{ item.reason }}</td></tr>{% endfor %}</table></section>{% endblock %}

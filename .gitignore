@@ -1,0 +1,31 @@
+# Django generated files
+Backend/staticfiles/
+
+# Temporary Cloudflare files
+Backend/.tmp-cloudflared/
+
+# Python
+**/__pycache__/
+*.py[cod]
+*.pyo
+
+# Django
+Backend/db.sqlite3
+Backend/staticfiles/
+Backend/.tmp-cloudflared/
+
+# Private profile uploads
+Backend/media/profiles/
+
+# Environment variables
+**/.env
+**/.env.*
+!**/.env.example
+
+# React
+**/node_modules/
+**/dist/
+
+# Test outputs
+mpesa_test_output.txt
+test_output.txt

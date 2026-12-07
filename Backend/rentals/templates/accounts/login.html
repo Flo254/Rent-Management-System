@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Login | Rent Management System{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2>Login</h2>
+    <p class="text-center text-muted mb-4">
+        Enter your username or email address to continue.
+    </p>
+
+    {% if request.GET.auth_error %}
+        <div class="alert alert-danger" role="alert">
+            {% if request.GET.auth_error == 'google_not_configured' %}Google sign-in is not configured. Please use your email and password.{% elif request.GET.auth_error == 'google_invalid_state' %}Google sign-in expired or could not be verified. Please try again.{% elif request.GET.auth_error == 'google_denied' %}Google sign-in was cancelled.{% elif request.GET.auth_error == 'google_unverified_email' %}Verify your Google account email address and try again.{% else %}Google sign-in failed. Please try again or use your email and password.{% endif %}
+        </div>
+    {% endif %}
+
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="mb-3">
+            <label class="form-label" for="{{ form.username.id_for_label }}">
+                {{ form.username.label }}
+            </label>
+            {{ form.username }}
+            {% if form.username.errors %}
+                <div class="text-danger small mt-1">{{ form.username.errors }}</div>
+            {% endif %}
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label" for="{{ form.password.id_for_label }}">
+                {{ form.password.label }}
+            </label>
+            {{ form.password }}
+            {% if form.password.errors %}
+                <div class="text-danger small mt-1">{{ form.password.errors }}</div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn-primary w-100">Login</button>
+    </form>
+
+    <div class="text-center text-muted my-3">or</div>
+    <form method="get" action="{% url 'api_google_start' %}">
+        <label class="form-label" for="google-account-role">New Google account type</label>
+        <select class="form-select mb-3" id="google-account-role" name="role">
+            <option value="TENANT">Tenant</option>
+            <option value="LANDLORD">Landlord</option>
+        </select>
+        <button type="submit" class="btn btn-outline-dark w-100">
+            <i class="fa-brands fa-google me-2" aria-hidden="true"></i>Continue with Google
+        </button>
+    </form>
+
+    <p class="text-center mt-3">
+        Don't have an account?
+        <a href="{% url 'rentals:register' %}">Register here</a>
+    </p>
+</div>
+{% endblock %}

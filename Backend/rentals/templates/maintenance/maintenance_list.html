@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block title %}Maintenance{% endblock %}{% block content %}
+<section class="container py-4"><h1>Maintenance Requests</h1><a class="btn btn-primary mb-3" href="{% url 'rentals:create_maintenance' %}">Report Issue</a>
+{% for item in maintenance_requests %}<div class="card mb-2"><div class="card-body"><strong>{{ item.category }}</strong> - {{ item.status }}<p>{{ item.description }}</p></div></div>{% empty %}<p>No maintenance requests.</p>{% endfor %}</section>{% endblock %}

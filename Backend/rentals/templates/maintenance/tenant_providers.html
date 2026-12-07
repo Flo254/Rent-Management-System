@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Service Providers{% endblock %}
+{% block content %}
+<section class="container py-4">
+    <h1>Service Providers</h1>
+    <p class="text-muted">Choose a provider listed by your current landlord to request a service.</p>
+    <div class="row g-3">
+        {% for provider in providers %}
+            <div class="col-md-6 col-lg-4">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <p class="text-uppercase small text-muted mb-1">{{ provider.category }}</p>
+                        <h2 class="h5">{{ provider.name }}</h2>
+                        <p class="mb-1"><a href="tel:{{ provider.phone }}">{{ provider.phone }}</a></p>
+                        <p><a href="mailto:{{ provider.email }}">{{ provider.email }}</a></p>
+                        {% if provider.notes %}<p>{{ provider.notes }}</p>{% endif %}
+                        <a class="btn btn-primary" href="{% url 'rentals:create_maintenance' %}?provider={{ provider.pk }}">Request service</a>
+                    </div>
+                </article>
+            </div>
+        {% empty %}
+            <div class="col-12"><p>Your landlord has not listed any providers with email addresses yet.</p></div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

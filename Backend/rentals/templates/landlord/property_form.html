@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}{% if property %}Edit{% else %}Add{% endif %} Property{% endblock %}
+{% block content %}
+<section class="container py-4">
+  <h1>{% if property %}Edit{% else %}Add{% endif %} Property</h1>
+  <form method="post" class="row g-3">{% csrf_token %}{{ form.as_p }}
+    <div><button class="btn btn-primary" type="submit">Save</button></div>
+  </form>
+</section>
+{% endblock %}

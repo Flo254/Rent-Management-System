@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}My Properties{% endblock %}
+{% block content %}
+<section class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>My Properties</h1>
+    <a class="btn btn-primary" href="{% url 'rentals:property_create' %}">Add Property</a>
+  </div>
+  {% for property in properties %}
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h5">{{ property.name }}</h2>
+      <p>{{ property.town }}, {{ property.county }}</p>
+      <a class="btn btn-outline-primary" href="{% url 'rentals:landlord_property_detail' property.pk %}">Manage</a>
+    </div></div>
+  {% empty %}<p>You have no properties yet.</p>{% endfor %}
+</section>
+{% endblock %}

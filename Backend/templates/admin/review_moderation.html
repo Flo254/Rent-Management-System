@@ -1,0 +1,33 @@
+{% extends "admin/base_site.html" %}
+{% block title %}Review moderation{% endblock %}
+{% block content %}
+<div class="staff-dashboard">
+  <div class="staff-dashboard-heading"><div><p class="staff-eyebrow">COMMUNITY FEEDBACK</p><h1>Reported reviews</h1><p>Review reports and hide content that violates the site's review rules.</p></div></div>
+  <div class="staff-dashboard-panels">
+    <section class="staff-panel">
+      <div class="staff-panel-heading"><div><p class="staff-eyebrow">PROPERTY RATINGS</p><h2>Reported property reviews</h2></div></div>
+      {% for review in property_reviews %}
+        <article class="property-review">
+          <strong>{{ review.property.name }} · {{ review.tenant.get_full_name|default:review.tenant.username }}</strong>
+          <span>{{ review.rating }} / 5 stars · {{ review.created_at|date:"M j, Y" }}</span>
+          <p>{{ review.review|default:"No written comment." }}</p>
+          <form method="post">{% csrf_token %}<input type="hidden" name="kind" value="property"><input type="hidden" name="review_id" value="{{ review.pk }}"><button class="btn btn-sm btn-primary" name="action" value="{% if review.is_hidden %}show{% else %}hide{% endif %}" type="submit">{% if review.is_hidden %}Restore review{% else %}Hide review{% endif %}</button></form>
+          <form method="post" action="{% url 'rentals:reply_to_review' 'property' review.pk %}" class="property-review-form">{% csrf_token %}<label for="admin-property-response-{{ review.pk }}">Admin response</label><textarea id="admin-property-response-{{ review.pk }}" name="response" rows="2">{{ review.landlord_response }}</textarea><button class="btn btn-sm btn-outline-primary" type="submit">Save response</button></form>
+        </article>
+      {% empty %}<p>No property reviews have been reported.</p>{% endfor %}
+    </section>
+    <section class="staff-panel">
+      <div class="staff-panel-heading"><div><p class="staff-eyebrow">RENTAL MANAGEMENT</p><h2>Reported service reviews</h2></div></div>
+      {% for review in service_reviews %}
+        <article class="property-review">
+          <strong>{{ review.tenancy.unit.property.name }} · {{ review.tenant.get_full_name|default:review.tenant.username }}</strong>
+          <span>{{ review.rating }} / 5 stars · {{ review.created_at|date:"M j, Y" }}</span>
+          <p>{{ review.review|default:"No written comment." }}</p>
+          <form method="post">{% csrf_token %}<input type="hidden" name="kind" value="service"><input type="hidden" name="review_id" value="{{ review.pk }}"><button class="btn btn-sm btn-primary" name="action" value="{% if review.is_hidden %}show{% else %}hide{% endif %}" type="submit">{% if review.is_hidden %}Restore review{% else %}Hide review{% endif %}</button></form>
+          <form method="post" action="{% url 'rentals:reply_to_review' 'service' review.pk %}" class="property-review-form">{% csrf_token %}<label for="admin-service-response-{{ review.pk }}">Admin response</label><textarea id="admin-service-response-{{ review.pk }}" name="response" rows="2">{{ review.landlord_response }}</textarea><button class="btn btn-sm btn-outline-primary" type="submit">Save response</button></form>
+        </article>
+      {% empty %}<p>No service reviews have been reported.</p>{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

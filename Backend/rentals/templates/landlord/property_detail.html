@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}{{ property.name }} | Property Management{% endblock %}
+{% block content %}
+<section class="dashboard-section property-manage-page">
+  <div class="property-manage-heading">
+    <div>
+      <p class="dashboard-eyebrow">PROPERTY MANAGEMENT</p>
+      <h1>{{ property.name }}</h1>
+      <p>{{ property.location }}, {{ property.town }}, {{ property.county }}</p>
+    </div>
+    <div class="property-manage-actions">
+      <a class="btn btn-outline-primary" href="{% url 'rentals:landlord_property_list' %}">All properties</a>
+      <a class="btn btn-primary" href="{% url 'rentals:property_edit' property.pk %}">Edit details</a>
+    </div>
+  </div>
+
+  <div class="dashboard-panel property-rating-summary">
+    <strong>{% if average_rating %}{{ average_rating|floatformat:1 }} / 5 average rating{% else %}No ratings yet{% endif %}</strong>
+    <span>{{ review_count }} review{{ review_count|pluralize }}</span>
+    <span>{{ view_count }} view{{ view_count|pluralize }}</span>
+  </div>
+
+  <section class="dashboard-panel property-feedback-panel">
+    <div class="dashboard-widget-heading"><div><p class="dashboard-eyebrow">TENANT FEEDBACK</p><h2>Property reviews</h2></div></div>
+    {% for review in property_reviews %}
+      <article class="property-review">
+        <strong>{{ review.tenant.get_full_name|default:review.tenant.username }}</strong>
+        <span>{{ review.rating }} / 5 stars · {{ review.created_at|date:"M j, Y" }}</span>
+        {% if review.review %}<p>{{ review.review }}</p>{% endif %}
+        {% if review.landlord_response %}<p><strong>Your response:</strong> {{ review.landlord_response }}</p>{% endif %}
+        <form method="post" action="{% url 'rentals:reply_to_review' 'property' review.pk %}" class="property-review-form">{% csrf_token %}<label for="property-response-{{ review.pk }}">Reply to tenant</label><textarea id="property-response-{{ review.pk }}" name="response" rows="2">{{ review.landlord_response }}</textarea><button class="btn btn-sm btn-primary" type="submit">Save response</button></form>
+      </article>
+    {% empty %}<p class="dashboard-empty">Property reviews will appear here when tenants share feedback.</p>{% endfor %}
+    <div class="dashboard-widget-heading mt-4"><div><p class="dashboard-eyebrow">RENTAL MANAGEMENT</p><h2>Service reviews</h2></div></div>
+    {% for review in service_reviews %}
+      <article class="property-review">
+        <strong>{{ review.tenant.get_full_name|default:review.tenant.username }}</strong>
+        <span>{{ review.rating }} / 5 stars · {{ review.created_at|date:"M j, Y" }}</span>
+        {% if review.review %}<p>{{ review.review }}</p>{% endif %}
+        {% if review.landlord_response %}<p><strong>Your response:</strong> {{ review.landlord_response }}</p>{% endif %}
+        <form method="post" action="{% url 'rentals:reply_to_review' 'service' review.pk %}" class="property-review-form">{% csrf_token %}<label for="service-response-{{ review.pk }}">Reply to tenant</label><textarea id="service-response-{{ review.pk }}" name="response" rows="2">{{ review.landlord_response }}</textarea><button class="btn btn-sm btn-primary" type="submit">Save response</button></form>
+      </article>
+    {% empty %}<p class="dashboard-empty">Service reviews will appear here when tenants share feedback.</p>{% endfor %}
+  </section>
+
+  <div class="property-manage-grid">
+    <section class="dashboard-panel property-gallery-panel">
+      <div class="dashboard-widget-heading">
+        <div><p class="dashboard-eyebrow">LISTING PHOTOS</p><h2>Property images</h2></div>
+        <span>{{ property.images.all|length }} photo{{ property.images.all|length|pluralize }}</span>
+      </div>
+      <div class="property-image-gallery">
+        {% for image in property.images.all %}
+          {% if image.image %}
+            <figure>
+              <img src="{% url 'api_property_image' property.pk image.pk %}" alt="Photo of {{ property.name }}">
+              {% if image.is_primary %}<figcaption>Primary photo</figcaption>{% endif %}
+            </figure>
+          {% endif %}
+        {% empty %}
+          <div class="property-image-empty"><i class="fa-regular fa-image" aria-hidden="true"></i><strong>No photos uploaded yet</strong><span>Add clear photos so prospective tenants can see your property.</span></div>
+        {% endfor %}
+      </div>
+      <form class="property-image-upload" method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div>
+          <h3>Upload a property photo</h3>
+          <p>Choose an image from your device. Mark one image as primary to use it first in listings.</p>
+        </div>
+        <label for="{{ image_form.image.id_for_label }}">Choose image</label>
+        {{ image_form.image }}
+        {% for error in image_form.image.errors %}<span class="property-form-error">{{ error }}</span>{% endfor %}
+        <label for="{{ image_form.video.id_for_label }}">Optional video link</label>
+        {{ image_form.video }}
+        {% for error in image_form.video.errors %}<span class="property-form-error">{{ error }}</span>{% endfor %}
+        <label class="property-primary-check">{{ image_form.is_primary }} Set as primary photo</label>
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-upload me-1"></i> Upload photo</button>
+      </form>
+    </section>
+
+    <section class="dashboard-panel property-units-panel">
+      <div class="dashboard-widget-heading">
+        <div><p class="dashboard-eyebrow">RENTAL INVENTORY</p><h2>Units</h2></div>
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:unit_create' property.pk %}">Add unit</a>
+      </div>
+      <div class="property-unit-list">
+        {% for unit in property.units.all %}
+          <article>
+            <div><strong>{{ unit.unit_number }} · {{ unit.get_unit_type_display }}</strong><small>Deposit: KSh {{ unit.deposit_required|floatformat:2 }}</small></div>
+            <div><strong>KSh {{ unit.monthly_rent|floatformat:2 }}</strong><small>{{ unit.is_occupied|yesno:"Occupied,Available" }}</small></div>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:unit_edit' property.pk unit.pk %}">Edit</a>
+          </article>
+        {% empty %}
+          <p class="dashboard-empty">No rental units yet. Add a unit to make this property bookable.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}{% block title %}Tenancies{% endblock %}{% block content %}
+<section class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Tenancies</h1>
+    <a class="btn btn-primary" href="{% url 'rentals:tenancy_create' %}">Add Tenancy</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Tenant</th><th>Unit</th><th>Dates</th><th>Status</th><th>Rent</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for tenancy in tenancies %}
+          <tr>
+            <td>{{ tenancy.tenant.get_full_name|default:tenancy.tenant.username }}</td>
+            <td>{{ tenancy.unit }}</td>
+            <td>{{ tenancy.start_date }} – {% if tenancy.end_date %}{{ tenancy.end_date }}{% elif tenancy.status == 'ENDED' %}End date not recorded{% else %}Open-ended{% endif %}</td>
+            <td>{{ tenancy.get_status_display }}</td>
+            <td>KSh {{ tenancy.monthly_rent|floatformat:2 }}</td>
+            <td>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'rentals:tenancy_edit' tenancy.pk %}">Edit</a>
+                {% if tenancy.status != 'ENDED' %}<a class="btn btn-sm btn-warning" href="{% url 'rentals:end_tenancy' tenancy.pk %}">End</a>{% endif %}
+                <form method="post" action="{% url 'rentals:tenancy_delete' tenancy.pk %}" onsubmit="return confirm('Delete this tenancy? Tenancies with payment or service history must be ended instead.');">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-muted">No tenancies have been assigned yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>{% endblock %}
