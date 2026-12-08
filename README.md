@@ -1,5 +1,5 @@
 # Rent Management System
-
+https://rent-management-system-48st.onrender.com
 A rental management platform with a React/Vite user interface and a Django backend. The backend owns the application data, authentication, business rules, server-rendered pages, and REST API. The React app uses that API; it is a separate frontend, not a Django template bundle.
 
 ## Project layout
