@@ -83,7 +83,9 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
+    'cloudinary_storage',
     'django.contrib.staticfiles',
+    'cloudinary',
 
     # Third-party applications
     'rest_framework',
@@ -91,6 +93,9 @@ INSTALLED_APPS = [
 
     # Local apps
     'rentals',
+
+  
+
 ]
 
 
@@ -201,12 +206,25 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [
-    BASE_DIR / "static",
+    BASE_DIR / 'static',
 ]
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': os.getenv('CLOUDINARY_CLOUD_NAME', ''),
+    'API_KEY': os.getenv('CLOUDINARY_API_KEY', ''),
+    'API_SECRET': os.getenv('CLOUDINARY_API_SECRET', ''),
+}
+
+USE_CLOUDINARY = bool(CLOUDINARY_STORAGE['CLOUD_NAME'])
+
 STORAGES = {
     'default': {
-        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        'BACKEND': (
+            'cloudinary_storage.storage.MediaCloudinaryStorage'
+            if USE_CLOUDINARY
+            else 'django.core.files.storage.FileSystemStorage'
+        ),
     },
     'staticfiles': {
         'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
@@ -215,6 +233,7 @@ STORAGES = {
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
 
 
 # ============================================================
@@ -298,3 +317,23 @@ MPESA_SHORTCODE = os.getenv('MPESA_SHORTCODE', '')
 MPESA_EXPRESS_SHORTCODE = os.getenv('MPESA_EXPRESS_SHORTCODE', '')
 MPESA_SHORTCODE_TYPE = os.getenv('MPESA_SHORTCODE_TYPE', 'paybill')
 MPESA_CALLBACK_URL = os.getenv('MPESA_CALLBACK_URL', '').strip()
+
+
+# Cloudinary Media Storage Configuration
+CLOUDINARY_STORAGE = {
+    'CLOUD_NAME': os.environ.get('CLOUDINARY_CLOUD_NAME'),
+    'API_KEY': os.environ.get('CLOUDINARY_API_KEY'),
+    'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET'),
+}
+
+# Automatically use Cloudinary on Render when credentials are present
+if os.environ.get('CLOUDINARY_CLOUD_NAME'):
+  STORAGES = {
+      'default': {
+          'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
+      },
+      'staticfiles': {
+          'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+      },
+  }
+
