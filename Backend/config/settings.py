@@ -218,6 +218,8 @@ CLOUDINARY_STORAGE = {
 
 USE_CLOUDINARY = bool(CLOUDINARY_STORAGE['CLOUD_NAME'])
 
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
 STORAGES = {
     'default': {
         'BACKEND': (
