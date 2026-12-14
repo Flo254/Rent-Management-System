@@ -35,7 +35,10 @@ DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
 
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.getenv('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost,testserver').split(',')
+    for host in os.getenv(
+        'DJANGO_ALLOWED_HOSTS',
+        '127.0.0.1,localhost,testserver,.trycloudflare.com'
+    ).split(',')
     if host.strip()
 ]
 
@@ -304,22 +307,20 @@ MPESA_EXPRESS_SHORTCODE = os.getenv('MPESA_EXPRESS_SHORTCODE', '')
 MPESA_SHORTCODE_TYPE = os.getenv('MPESA_SHORTCODE_TYPE', 'paybill')
 MPESA_CALLBACK_URL = os.getenv('MPESA_CALLBACK_URL', '').strip()
 
+# ============================================================
+# CLOUDINARY MEDIA STORAGE (Django 6.1 Compatible)
+# ============================================================
 
-# Cloudinary Media Storage Configuration
-CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': os.environ.get('CLOUDINARY_CLOUD_NAME'),
-    'API_KEY': os.environ.get('CLOUDINARY_API_KEY'),
-    'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET'),
-}
-
-# Automatically use Cloudinary on Render when credentials are present
-if os.environ.get('CLOUDINARY_CLOUD_NAME'):
-  STORAGES = {
-      'default': {
-          'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
-      },
-      'staticfiles': {
-          'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
-      },
-  }
-
+if (
+    os.getenv('CLOUDINARY_CLOUD_NAME', '').strip()
+    and os.getenv('CLOUDINARY_API_KEY', '').strip()
+    and os.getenv('CLOUDINARY_API_SECRET', '').strip()
+):
+    STORAGES = {
+        'default': {
+            'BACKEND': 'rentals.storage.DirectCloudinaryStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+        },
+    }

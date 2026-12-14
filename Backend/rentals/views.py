@@ -1159,6 +1159,8 @@ def mpesa_callback(request):
     except json.JSONDecodeError:
         return JsonResponse({'error': 'Invalid JSON'}, status=400)
 
+    print("MPESA CALLBACK RECEIVED:", payload)
+
     body = payload.get('Body', {}).get('stkCallback', {})
     checkout_id = body.get('CheckoutRequestID')
     if not checkout_id:
@@ -1166,29 +1168,35 @@ def mpesa_callback(request):
 
     transaction = MpesaTransaction.objects.select_for_update().filter(checkout_request_id=checkout_id).first()
     if not transaction:
+        print("MPESA CALLBACK: Unknown checkout_id", checkout_id)
         return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Unknown transaction'})
     if transaction.status != 'PENDING':
         return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Already processed'})
 
     transaction.raw_callback = payload
     if body.get('ResultCode') != 0:
+        print("MPESA CALLBACK FAILED:", body.get('ResultCode'), body.get('ResultDesc'))
         transaction.status = 'FAILED'
         transaction.completed_at = timezone.now()
         transaction.save(update_fields=['raw_callback', 'status', 'completed_at'])
         return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Accepted'})
 
     metadata = body.get('CallbackMetadata', {}).get('Item', [])
-    values = {item['Name']: item['Value'] for item in metadata if 'Name' in item}
-    if 'Amount' in values:
+    values = {item['Name']: item.get('Value') for item in metadata if 'Name' in item and 'Value' in item}
+
+    is_sandbox = getattr(settings, 'MPESA_ENVIRONMENT', 'sandbox').strip().lower() == 'sandbox'
+    if 'Amount' in values and not is_sandbox:
         try:
             callback_amount = Decimal(str(values['Amount']))
         except (InvalidOperation, TypeError, ValueError):
             callback_amount = None
         if callback_amount != transaction.amount:
+            print("MPESA AMOUNT MISMATCH:", callback_amount, transaction.amount)
             transaction.status = 'FAILED'
             transaction.completed_at = timezone.now()
             transaction.save(update_fields=['raw_callback', 'status', 'completed_at'])
             return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Accepted'})
+
     receipt = str(values.get('MpesaReceiptNumber', ''))
     phone = str(values.get('PhoneNumber', transaction.phone))
     if not transaction.tenancy:
@@ -1196,6 +1204,7 @@ def mpesa_callback(request):
         transaction.completed_at = timezone.now()
         transaction.save(update_fields=['raw_callback', 'status', 'completed_at'])
         return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Accepted'})
+
     try:
         with db_transaction.atomic():
             allocations = record_successful_payment(
@@ -1214,11 +1223,14 @@ def mpesa_callback(request):
                 'payment', 'mpesa_receipt_number', 'phone', 'status',
                 'completed_at', 'raw_callback',
             ])
-    except ValueError:
+            print("MPESA PAYMENT RECORDED SUCCESSFULLY:", receipt)
+    except Exception as exc:
+        print("MPESA RECORDING ERROR:", repr(exc))
         transaction.status = 'FAILED'
         transaction.completed_at = timezone.now()
         transaction.save(update_fields=['raw_callback', 'status', 'completed_at'])
         return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Accepted'})
+
     notify(transaction.tenancy.tenant, 'Payment successful', f'M-Pesa payment of KSh {transaction.amount} was confirmed.')
     return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Accepted'})
 

@@ -144,7 +144,8 @@ function App() {
           api('/api/payments/'),
           api('/api/rent-charges/'),
           api('/api/tenancies/'),
-          manager || isAdmin ? api('/api/deposits/') : Promise.resolve([]),
+          api('/api/deposits/'),
+
         ])
         result = paymentResult
         setCharges(list(chargeResult))
